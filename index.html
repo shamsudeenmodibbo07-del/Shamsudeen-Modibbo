@@ -59,6 +59,11 @@ button {
     cursor: pointer;
 }
 
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .secondary {
     background: #263950;
     color: white;
@@ -88,6 +93,7 @@ button {
 .message {
     color: #28d99a;
     font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
 .license-key {
@@ -111,7 +117,6 @@ button {
     flex: 1;
     min-width: 90px;
 }
-
 </style>
 </head>
 
@@ -129,18 +134,15 @@ Administrator Control Panel
 
 <h2>Administrator Login</h2>
 
-<input id="email" type="email"
-placeholder="Admin email">
+<input id="email" type="email" placeholder="Admin email">
 
-<input id="password" type="password"
-placeholder="Password">
+<input id="password" type="password" placeholder="Password">
 
 <button onclick="loginAdmin()">Sign In</button>
 
 <p id="message"></p>
 
 </div>
-
 
 <div id="dashboard" class="hidden">
 
@@ -150,30 +152,24 @@ placeholder="Password">
 
 <p>Welcome, Super Admin.</p>
 
-<button class="secondary"
-onclick="logout()">Sign Out</button>
+<button class="secondary" onclick="logout()">Sign Out</button>
 
 </div>
-
 
 <div class="card">
 
 <h2>Create Customer License</h2>
 
-<input id="customerEmail"
-type="email"
-placeholder="Customer email">
+<input id="customerEmail" type="email" placeholder="Customer email">
 
 <select id="plan">
-
 <option value="7">7 Days</option>
 <option value="30">30 Days</option>
 <option value="90">90 Days</option>
 <option value="lifetime">Lifetime</option>
-
 </select>
 
-<button onclick="createLicense()">
+<button id="generateButton" onclick="createLicense()">
 Generate License
 </button>
 
@@ -183,13 +179,11 @@ Generate License
 
 </div>
 
-
 <div class="card">
 
 <h2>Customer Licenses</h2>
 
-<button class="secondary"
-onclick="loadLicenses()">
+<button class="secondary" onclick="loadLicenses()">
 Refresh Licenses
 </button>
 
@@ -198,9 +192,7 @@ Refresh Licenses
 </div>
 
 </div>
-
 </div>
-
 
 <script type="module">
 
@@ -218,9 +210,10 @@ onAuthStateChanged
 import {
 getFirestore,
 collection,
-addDoc,
 getDocs,
 doc,
+setDoc,
+getDoc,
 updateDoc,
 Timestamp,
 serverTimestamp
@@ -228,29 +221,18 @@ serverTimestamp
 
 
 const firebaseConfig = {
-
 apiKey: "AIzaSyCfE3YBgOY0uNQ1-4p0GoWKslZyKdzmMJk",
-
 authDomain: "modibbo-security.firebaseapp.com",
-
 projectId: "modibbo-security",
-
 storageBucket: "modibbo-security.firebasestorage.app",
-
 messagingSenderId: "1031290955258",
-
 appId: "1:1031290955258:web:09a30252cebafd947e7043"
-
 };
-
 
 const ADMIN_UID = "P2UqoBCzfHOMRKkcxFQ6OtHbp3l1";
 
-
 const app = initializeApp(firebaseConfig);
-
 const auth = getAuth(app);
-
 const db = getFirestore(app);
 
 
@@ -270,8 +252,7 @@ document.getElementById("message").textContent = "";
 
 } catch(error) {
 
-document.getElementById("message").textContent =
-error.message;
+document.getElementById("message").textContent = error.message;
 
 }
 
@@ -306,30 +287,25 @@ if(user) await signOut(auth);
 // LOGOUT
 
 window.logout = async function() {
-
 await signOut(auth);
-
 };
 
 
-// GENERATE UNIQUE LICENSE KEY
+// GENERATE LICENSE KEY
 
 function generateLicenseKey() {
 
 const characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-const randomPart = length => {
+function randomPart(length) {
 
-const bytes = crypto.getRandomValues(
-new Uint8Array(length)
-);
+const bytes = crypto.getRandomValues(new Uint8Array(length));
 
-return Array.from(
-bytes,
-byte => characters[byte % characters.length]
+return Array.from(bytes, byte =>
+characters[byte % characters.length]
 ).join("");
 
-};
+}
 
 return "MODI-" +
 randomPart(4) + "-" +
@@ -339,12 +315,24 @@ randomPart(4);
 }
 
 
+// CHECK FOR DUPLICATE KEY
+
+async function isDuplicateKey(key) {
+
+const snapshot = await getDocs(collection(db, "licenses"));
+
+return snapshot.docs.some(item =>
+item.data().licenseKey === key
+);
+
+}
+
+
 // CREATE LICENSE
 
 window.createLicense = async function() {
 
-const email = document.getElementById("customerEmail")
-.value.trim();
+const email = document.getElementById("customerEmail").value.trim();
 
 const plan = document.getElementById("plan").value;
 
@@ -352,28 +340,24 @@ const message = document.getElementById("licenseMessage");
 
 const keyArea = document.getElementById("newLicenseKey");
 
+const button = document.getElementById("generateButton");
+
 if(!email) {
-
 message.textContent = "Enter customer email.";
-
 return;
-
 }
 
-if(!auth.currentUser ||
-auth.currentUser.uid !== ADMIN_UID) {
-
+if(!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
 message.textContent = "Administrator access required.";
-
 return;
-
 }
+
+button.disabled = true;
+keyArea.innerHTML = "";
 
 try {
 
 message.textContent = "Generating license...";
-
-keyArea.innerHTML = "";
 
 let expiry = null;
 
@@ -386,29 +370,35 @@ new Date(Date.now() + Number(plan) * 86400000)
 }
 
 
-// Generate and check for duplicate key
+// Generate a unique key
 
 let licenseKey;
 let duplicate = true;
+let attempts = 0;
 
-while(duplicate) {
+while(duplicate && attempts < 10) {
 
 licenseKey = generateLicenseKey();
 
-const existing = await getDocs(
-collection(db, "licenses")
-);
+duplicate = await isDuplicateKey(licenseKey);
 
-duplicate = existing.docs.some(
-item => item.data().licenseKey === licenseKey
-);
+attempts++;
 
 }
 
+if(duplicate) {
+throw new Error("Could not generate a unique key. Please try again.");
+}
 
-// Save license
 
-await addDoc(collection(db, "licenses"), {
+// Create a new Firestore document reference
+
+const licenseRef = doc(collection(db, "licenses"));
+
+
+// Save the complete license record
+
+await setDoc(licenseRef, {
 
 licenseKey: licenseKey,
 
@@ -435,22 +425,48 @@ userId: null
 });
 
 
-message.textContent = "License created successfully!";
+// Verify that the key was actually saved
+
+const savedDocument = await getDoc(licenseRef);
+
+if(!savedDocument.exists()) {
+throw new Error("License document was not found after saving.");
+}
+
+const savedData = savedDocument.data();
+
+if(!savedData.licenseKey) {
+throw new Error("The license was saved, but its key is missing.");
+}
+
+
+// Display the verified saved key
+
+message.textContent = "License created and verified successfully!";
 
 document.getElementById("customerEmail").value = "";
 
-keyArea.innerHTML = `
-<div class="license-key">${licenseKey}</div>
-<button onclick="copyKey('${licenseKey}')">
-Copy License Key
-</button>
-`;
+const keyBox = document.createElement("div");
+
+keyBox.className = "license-key";
+keyBox.textContent = savedData.licenseKey;
+
+const copyButton = document.createElement("button");
+
+copyButton.textContent = "Copy License Key";
+copyButton.onclick = () => copyKey(savedData.licenseKey);
+
+keyArea.append(keyBox, copyButton);
 
 await loadLicenses();
 
 } catch(error) {
 
-message.textContent = error.message;
+message.textContent = "Error: " + error.message;
+
+} finally {
+
+button.disabled = false;
 
 }
 
@@ -469,7 +485,7 @@ alert("License key copied!");
 
 } catch(error) {
 
-alert("Copy failed. Please copy the key manually.");
+alert("Copy failed. Please copy the key manually: " + key);
 
 }
 
@@ -484,20 +500,14 @@ const area = document.getElementById("licenses");
 
 area.textContent = "Loading licenses...";
 
-if(!auth.currentUser ||
-auth.currentUser.uid !== ADMIN_UID) {
-
+if(!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
 area.textContent = "Administrator access required.";
-
 return;
-
 }
 
 try {
 
-const snapshot = await getDocs(
-collection(db, "licenses")
-);
+const snapshot = await getDocs(collection(db, "licenses"));
 
 const now = new Date();
 
@@ -526,18 +536,13 @@ doc(db, "licenses", license.id),
 
 // GET UPDATED RECORDS
 
-const updatedSnapshot = await getDocs(
-collection(db, "licenses")
-);
+const updatedSnapshot = await getDocs(collection(db, "licenses"));
 
 area.innerHTML = "";
 
 if(updatedSnapshot.empty) {
-
 area.textContent = "No licenses created yet.";
-
 return;
-
 }
 
 
@@ -552,21 +557,16 @@ const expiry = data.expiresAt
 : "Never";
 
 const box = document.createElement("div");
-
 box.className = "license";
 
 const title = document.createElement("strong");
-
 title.textContent = data.email || "No email";
 
 const key = document.createElement("div");
-
 key.className = "license-key";
-
 key.textContent = data.licenseKey || "Legacy license - no key";
 
 const details = document.createElement("p");
-
 details.className = "small";
 
 details.textContent =
@@ -575,28 +575,21 @@ details.textContent =
 "\nExpires: " + expiry;
 
 const actions = document.createElement("div");
-
 actions.className = "actions";
 
 
-// COPY BUTTON
+// COPY
 
 const copyButton = document.createElement("button");
-
 copyButton.className = "secondary";
-
 copyButton.textContent = "Copy Key";
 
 copyButton.onclick = () => {
 
 if(data.licenseKey) {
-
 copyKey(data.licenseKey);
-
 } else {
-
 alert("This older license has no key.");
-
 }
 
 };
@@ -605,9 +598,7 @@ alert("This older license has no key.");
 // SUSPEND
 
 const suspendButton = document.createElement("button");
-
 suspendButton.className = "danger";
-
 suspendButton.textContent = "Suspend";
 
 suspendButton.onclick = () =>
@@ -617,9 +608,7 @@ changeStatus(license.id, "suspended");
 // REACTIVATE
 
 const activateButton = document.createElement("button");
-
 activateButton.className = "secondary";
-
 activateButton.textContent = "Reactivate";
 
 activateButton.onclick = () =>
@@ -629,7 +618,6 @@ changeStatus(license.id, "active");
 // RENEW
 
 const renewButton = document.createElement("button");
-
 renewButton.textContent = "Renew";
 
 renewButton.onclick = () =>
@@ -667,13 +655,9 @@ area.textContent = "Error: " + error.message;
 
 window.changeStatus = async function(id, status) {
 
-if(!auth.currentUser ||
-auth.currentUser.uid !== ADMIN_UID) {
-
+if(!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
 alert("Administrator access required.");
-
 return;
-
 }
 
 try {
@@ -700,31 +684,20 @@ alert(error.message);
 
 window.renewLicense = async function(id) {
 
-if(!auth.currentUser ||
-auth.currentUser.uid !== ADMIN_UID) {
-
+if(!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
 alert("Administrator access required.");
-
 return;
-
 }
 
 try {
 
-const snapshot = await getDocs(
-collection(db, "licenses")
-);
+const snapshot = await getDocs(collection(db, "licenses"));
 
-const record = snapshot.docs.find(
-item => item.id === id
-);
+const record = snapshot.docs.find(item => item.id === id);
 
 if(!record) {
-
 alert("License not found.");
-
 return;
-
 }
 
 const data = record.data();
@@ -741,16 +714,11 @@ expiresAt: null
 
 } else {
 
-const days = Number(
-data.durationDays || parseInt(data.plan, 10)
-);
+const days = Number(data.durationDays || parseInt(data.plan, 10));
 
 if(!Number.isFinite(days) || days <= 0) {
-
 alert("Invalid subscription duration.");
-
 return;
-
 }
 
 const oldExpiry = data.expiresAt
