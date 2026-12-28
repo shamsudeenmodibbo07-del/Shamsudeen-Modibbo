@@ -2,120 +2,94 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Modibbo Security Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modibbo Security</title>
 
 <style>
-* {
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
-    background: #07111f;
-    color: white;
     padding: 20px;
+    background: #f1f4f8;
+    font-family: Arial, sans-serif;
+    color: #172033;
 }
 
 .container {
-    max-width: 700px;
-    margin: auto;
+    max-width: 950px;
+    margin: 30px auto;
 }
 
 .card {
-    background: #101e30;
-    padding: 22px;
+    background: white;
+    padding: 25px;
     border-radius: 14px;
-    margin: 18px 0;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.06);
 }
 
-h1 {
-    color: #28d99a;
-    text-align: center;
-}
+h1, h2 { margin-top: 0; }
 
-h2 {
-    font-size: 20px;
-}
+h1 { color: #087443; }
 
-input, select {
+input, select, button {
     width: 100%;
     padding: 13px;
-    margin: 10px 0;
-    background: #071525;
-    border: 1px solid #30435a;
-    border-radius: 8px;
-    color: white;
+    margin: 8px 0;
+    border-radius: 7px;
+    border: 1px solid #d5dce5;
+    font-size: 15px;
 }
 
 button {
-    padding: 12px;
-    background: #28d99a;
-    border: 0;
-    border-radius: 8px;
-    font-weight: bold;
-    margin: 5px 3px;
+    background: #087443;
+    color: white;
+    border: none;
     cursor: pointer;
+    font-weight: bold;
 }
 
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
+button:hover { opacity: .9; }
 
-.secondary {
-    background: #263950;
-    color: white;
-}
+button.secondary { background: #334155; }
+button.danger { background: #c0392b; }
+button.warning { background: #d97706; }
 
-.danger {
-    background: #d94b55;
-    color: white;
+.hidden { display: none; }
+
+#message {
+    margin: 12px 0;
+    font-weight: bold;
+    overflow-wrap: anywhere;
 }
 
 .license {
-    border-bottom: 1px solid #30435a;
-    padding: 15px 0;
+    border: 1px solid #e1e6ed;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 9px;
     overflow-wrap: anywhere;
 }
 
-.small {
-    color: #9aacc0;
-    font-size: 13px;
-    line-height: 1.7;
+.license button {
+    width: auto;
+    margin-right: 5px;
+    padding: 9px 13px;
 }
 
-.hidden {
-    display: none;
-}
-
-.message {
-    color: #28d99a;
-    font-size: 14px;
-    overflow-wrap: anywhere;
-}
-
-.license-key {
-    background: #071525;
-    border: 1px solid #28d99a;
-    padding: 12px;
-    border-radius: 8px;
-    margin: 10px 0;
-    color: #28d99a;
+.key {
+    font-size: 19px;
     font-weight: bold;
+    color: #087443;
     overflow-wrap: anywhere;
 }
 
-.actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-}
+small { color: #64748b; }
 
-.actions button {
-    flex: 1;
-    min-width: 90px;
+@media(max-width:600px) {
+    body { padding: 10px; }
+    .card { padding: 17px; }
 }
 </style>
 </head>
@@ -124,633 +98,495 @@ button:disabled {
 
 <div class="container">
 
-<h1>MODIBBO SECURITY</h1>
+    <div class="card">
+        <h1>MODIBBO SECURITY</h1>
+        <p>License Management Platform</p>
+    </div>
 
-<p class="small" style="text-align:center">
-Administrator Control Panel
-</p>
+    <div class="card" id="loginSection">
+        <h2>Admin Login</h2>
 
-<div class="card" id="login">
+        <input type="email" id="email" placeholder="Admin email">
+        <input type="password" id="password" placeholder="Password">
 
-<h2>Administrator Login</h2>
+        <button onclick="login()">Login</button>
+        <p id="loginMessage"></p>
+    </div>
 
-<input id="email" type="email" placeholder="Admin email">
+    <div id="dashboard" class="hidden">
 
-<input id="password" type="password" placeholder="Password">
+        <div class="card">
+            <h2>Welcome, Super Admin</h2>
+            <p>Manage customer licenses from here.</p>
+            <button class="secondary" onclick="logout()">Logout</button>
+        </div>
 
-<button onclick="loginAdmin()">Sign In</button>
+        <div class="card">
+            <h2>Create Customer License</h2>
 
-<p id="message"></p>
+            <input type="email" id="customerEmail"
+            placeholder="Customer Gmail address">
 
-</div>
+            <select id="plan">
+                <option value="7 Days">7 Days</option>
+                <option value="30 Days">30 Days</option>
+                <option value="90 Days">90 Days</option>
+                <option value="Lifetime">Lifetime</option>
+            </select>
 
-<div id="dashboard" class="hidden">
+            <button onclick="createLicense()">Generate License</button>
 
-<div class="card">
+            <div id="keyArea"></div>
+            <p id="createMessage"></p>
+        </div>
 
-<h2>Admin Dashboard</h2>
+        <div class="card">
+            <h2>Customer Licenses</h2>
+            <button class="secondary" onclick="loadLicenses()">
+                Refresh Licenses
+            </button>
+            <div id="licenseList">Loading licenses...</div>
+        </div>
 
-<p>Welcome, Super Admin.</p>
-
-<button class="secondary" onclick="logout()">Sign Out</button>
-
-</div>
-
-<div class="card">
-
-<h2>Create Customer License</h2>
-
-<input id="customerEmail" type="email" placeholder="Customer email">
-
-<select id="plan">
-<option value="7">7 Days</option>
-<option value="30">30 Days</option>
-<option value="90">90 Days</option>
-<option value="lifetime">Lifetime</option>
-</select>
-
-<button id="generateButton" onclick="createLicense()">
-Generate License
-</button>
-
-<p id="licenseMessage" class="message"></p>
-
-<div id="newLicenseKey"></div>
-
-</div>
-
-<div class="card">
-
-<h2>Customer Licenses</h2>
-
-<button class="secondary" onclick="loadLicenses()">
-Refresh Licenses
-</button>
-
-<div id="licenses"></div>
-
-</div>
-
-</div>
+    </div>
 </div>
 
 <script type="module">
 
-import {
-initializeApp
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 
 import {
-getAuth,
-signInWithEmailAndPassword,
-signOut,
-onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+    getAuth,
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged
+} from
+"https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 
 import {
-getFirestore,
-collection,
-getDocs,
-doc,
-setDoc,
-getDoc,
-updateDoc,
-Timestamp,
-serverTimestamp
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+    getFirestore,
+    collection,
+    doc,
+    setDoc,
+    getDoc,
+    getDocs,
+    updateDoc,
+    Timestamp,
+    serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
 
 const firebaseConfig = {
-apiKey: "AIzaSyCfE3YBgOY0uNQ1-4p0GoWKslZyKdzmMJk",
-authDomain: "modibbo-security.firebaseapp.com",
-projectId: "modibbo-security",
-storageBucket: "modibbo-security.firebasestorage.app",
-messagingSenderId: "1031290955258",
-appId: "1:1031290955258:web:09a30252cebafd947e7043"
+    apiKey: "AIzaSyCfE3YBgOY0uNQ1-4p0GoWKslZyKdzmMJk",
+    authDomain: "modibbo-security.firebaseapp.com",
+    projectId: "modibbo-security",
+    storageBucket: "modibbo-security.firebasestorage.app",
+    messagingSenderId: "1031290955258",
+    appId: "1:1031290955258:web:09a30252cebafd947e7043",
+    measurementId: "G-ZHPDM1VYFC"
 };
 
-const ADMIN_UID = "P2UqoBCzfHOMRKkcxFQ6OtHbp3l1";
+const ADMIN_UID = "P2UqoBCzfHOMRKkcxFQ6OtHbp3l";
+
+// NEW COLLECTION
+const COLLECTION_NAME = "customer_licenses";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
 
-// ADMIN LOGIN
-
-window.loginAdmin = async function() {
-
-try {
-
-await signInWithEmailAndPassword(
-auth,
-document.getElementById("email").value.trim(),
-document.getElementById("password").value
-);
-
-document.getElementById("message").textContent = "";
-
-} catch(error) {
-
-document.getElementById("message").textContent = error.message;
-
+function showMessage(id, message, color = "black") {
+    const element = document.getElementById(id);
+    element.textContent = message;
+    element.style.color = color;
 }
 
+
+function isAdmin(user) {
+    return user && user.uid === ADMIN_UID;
+}
+
+
+// LOGIN
+window.login = async function() {
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    try {
+        showMessage("loginMessage", "Logging in...");
+
+        await signInWithEmailAndPassword(auth, email, password);
+
+    } catch(error) {
+        showMessage("loginMessage", error.message, "red");
+    }
 };
-
-
-// AUTHENTICATION
-
-onAuthStateChanged(auth, async user => {
-
-if(user && user.uid === ADMIN_UID) {
-
-document.getElementById("login").classList.add("hidden");
-
-document.getElementById("dashboard").classList.remove("hidden");
-
-loadLicenses();
-
-} else {
-
-document.getElementById("dashboard").classList.add("hidden");
-
-document.getElementById("login").classList.remove("hidden");
-
-if(user) await signOut(auth);
-
-}
-
-});
 
 
 // LOGOUT
-
 window.logout = async function() {
-await signOut(auth);
+    await signOut(auth);
 };
 
 
-// GENERATE LICENSE KEY
+// AUTHENTICATION CHECK
+onAuthStateChanged(auth, async (user) => {
 
+    if (isAdmin(user)) {
+
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+
+        await loadLicenses();
+
+    } else {
+
+        document.getElementById("dashboard").classList.add("hidden");
+        document.getElementById("loginSection").classList.remove("hidden");
+
+        if (user) {
+            await signOut(auth);
+            showMessage("loginMessage", "Access denied. Admin only.", "red");
+        }
+    }
+});
+
+
+// GENERATE LICENSE KEY
 function generateLicenseKey() {
 
-const characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-function randomPart(length) {
+    const random = new Uint8Array(12);
+    crypto.getRandomValues(random);
 
-const bytes = crypto.getRandomValues(new Uint8Array(length));
+    let key = "";
 
-return Array.from(bytes, byte =>
-characters[byte % characters.length]
-).join("");
+    for (let i = 0; i < random.length; i++) {
+        key += characters[random[i] % characters.length];
+    }
 
+    return "MODI-" +
+        key.substring(0,4) + "-" +
+        key.substring(4,8) + "-" +
+        key.substring(8,12);
 }
 
-return "MODI-" +
-randomPart(4) + "-" +
-randomPart(4) + "-" +
-randomPart(4);
 
-}
+// PLAN DURATION
+function getDuration(plan) {
 
+    if (plan === "7 Days") return 7;
+    if (plan === "30 Days") return 30;
+    if (plan === "90 Days") return 90;
 
-// CHECK FOR DUPLICATE KEY
-
-async function isDuplicateKey(key) {
-
-const snapshot = await getDocs(collection(db, "licenses"));
-
-return snapshot.docs.some(item =>
-item.data().licenseKey === key
-);
-
+    return null;
 }
 
 
 // CREATE LICENSE
-
 window.createLicense = async function() {
 
-const email = document.getElementById("customerEmail").value.trim();
+    const user = auth.currentUser;
 
-const plan = document.getElementById("plan").value;
+    if (!isAdmin(user)) {
+        showMessage("createMessage", "Admin access required.", "red");
+        return;
+    }
 
-const message = document.getElementById("licenseMessage");
+    const email = document.getElementById("customerEmail").value.trim();
+    const plan = document.getElementById("plan").value;
 
-const keyArea = document.getElementById("newLicenseKey");
+    if (!email) {
+        showMessage("createMessage", "Enter customer email.", "red");
+        return;
+    }
 
-const button = document.getElementById("generateButton");
+    try {
 
-if(!email) {
-message.textContent = "Enter customer email.";
-return;
-}
+        showMessage("createMessage", "Creating license...");
 
-if(!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
-message.textContent = "Administrator access required.";
-return;
-}
+        const durationDays = getDuration(plan);
 
-button.disabled = true;
-keyArea.innerHTML = "";
+        let expiresAt = null;
 
-try {
+        if (durationDays !== null) {
 
-message.textContent = "Generating license...";
+            const expiryDate = new Date();
 
-let expiry = null;
+            expiryDate.setDate(
+                expiryDate.getDate() + durationDays
+            );
 
-if(plan !== "lifetime") {
+            expiresAt = Timestamp.fromDate(expiryDate);
+        }
 
-expiry = Timestamp.fromDate(
-new Date(Date.now() + Number(plan) * 86400000)
-);
+        const existing = await getDocs(
+            collection(db, COLLECTION_NAME)
+        );
 
-}
+        let licenseKey;
 
+        do {
 
-// Generate a unique key
+            licenseKey = generateLicenseKey();
 
-let licenseKey;
-let duplicate = true;
-let attempts = 0;
+        } while (existing.docs.some(
+            d => d.data().licenseKey === licenseKey
+        ));
 
-while(duplicate && attempts < 10) {
+        const licenseRef = doc(
+            collection(db, COLLECTION_NAME)
+        );
 
-licenseKey = generateLicenseKey();
+        await setDoc(licenseRef, {
 
-duplicate = await isDuplicateKey(licenseKey);
+            licenseKey: licenseKey,
+            email: email,
+            plan: plan,
+            durationDays: durationDays,
+            status: "active",
+            createdAt: serverTimestamp(),
+            expiresAt: expiresAt,
+            deviceId: null,
+            userId: null
 
-attempts++;
+        });
 
-}
+        const verification = await getDoc(licenseRef);
 
-if(duplicate) {
-throw new Error("Could not generate a unique key. Please try again.");
-}
+        if (!verification.exists() ||
+            verification.data().licenseKey !== licenseKey) {
 
+            throw new Error("License verification failed.");
+        }
 
-// Create a new Firestore document reference
+        document.getElementById("keyArea").innerHTML =
+            `<p>Generated License Key:</p>
+             <p class="key">${licenseKey}</p>
+             <button onclick="copyKey('${licenseKey}')">
+             Copy License Key</button>`;
 
-const licenseRef = doc(collection(db, "licenses"));
+        showMessage(
+            "createMessage",
+            "License created and verified successfully!",
+            "green"
+        );
 
+        document.getElementById("customerEmail").value = "";
 
-// Save the complete license record
+        await loadLicenses();
 
-await setDoc(licenseRef, {
+    } catch(error) {
 
-licenseKey: licenseKey,
+        showMessage("createMessage", error.message, "red");
 
-email: email,
-
-plan: plan === "lifetime"
-? "Lifetime"
-: plan + " Days",
-
-durationDays: plan === "lifetime"
-? null
-: Number(plan),
-
-status: "active",
-
-createdAt: serverTimestamp(),
-
-expiresAt: expiry,
-
-deviceId: null,
-
-userId: null
-
-});
-
-
-// Verify that the key was actually saved
-
-const savedDocument = await getDoc(licenseRef);
-
-if(!savedDocument.exists()) {
-throw new Error("License document was not found after saving.");
-}
-
-const savedData = savedDocument.data();
-
-if(!savedData.licenseKey) {
-throw new Error("The license was saved, but its key is missing.");
-}
-
-
-// Display the verified saved key
-
-message.textContent = "License created and verified successfully!";
-
-document.getElementById("customerEmail").value = "";
-
-const keyBox = document.createElement("div");
-
-keyBox.className = "license-key";
-keyBox.textContent = savedData.licenseKey;
-
-const copyButton = document.createElement("button");
-
-copyButton.textContent = "Copy License Key";
-copyButton.onclick = () => copyKey(savedData.licenseKey);
-
-keyArea.append(keyBox, copyButton);
-
-await loadLicenses();
-
-} catch(error) {
-
-message.textContent = "Error: " + error.message;
-
-} finally {
-
-button.disabled = false;
-
-}
-
+    }
 };
 
 
-// COPY LICENSE KEY
-
+// COPY KEY
 window.copyKey = async function(key) {
 
-try {
-
-await navigator.clipboard.writeText(key);
-
-alert("License key copied!");
-
-} catch(error) {
-
-alert("Copy failed. Please copy the key manually: " + key);
-
-}
-
+    try {
+        await navigator.clipboard.writeText(key);
+        alert("License key copied!");
+    } catch(error) {
+        alert("Copy failed. Please copy the key manually.");
+    }
 };
 
 
 // LOAD LICENSES
-
 window.loadLicenses = async function() {
 
-const area = document.getElementById("licenses");
+    const user = auth.currentUser;
 
-area.textContent = "Loading licenses...";
+    if (!isAdmin(user)) return;
 
-if(!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
-area.textContent = "Administrator access required.";
-return;
-}
+    const list = document.getElementById("licenseList");
 
-try {
+    list.innerHTML = "Loading licenses...";
 
-const snapshot = await getDocs(collection(db, "licenses"));
+    try {
 
-const now = new Date();
+        const snapshot = await getDocs(
+            collection(db, COLLECTION_NAME)
+        );
 
+        list.innerHTML = "";
 
-// CHECK EXPIRY
+        if (snapshot.empty) {
+            list.innerHTML = "No licenses created yet.";
+            return;
+        }
 
-for(const license of snapshot.docs) {
+        for (const item of snapshot.docs) {
 
-const data = license.data();
+            const data = item.data();
 
-if(
-data.status === "active" &&
-data.expiresAt &&
-data.expiresAt.toDate() <= now
-) {
+            // AUTOMATIC EXPIRY CHECK
+            if (
+                data.status === "active" &&
+                data.expiresAt &&
+                data.expiresAt.toDate() < new Date()
+            ) {
 
-await updateDoc(
-doc(db, "licenses", license.id),
-{status: "expired"}
-);
+                await updateDoc(
+                    doc(db, COLLECTION_NAME, item.id),
+                    { status: "expired" }
+                );
 
-}
+                data.status = "expired";
+            }
 
-}
+            const expiry = data.expiresAt
+                ? data.expiresAt.toDate().toLocaleString()
+                : "Never";
 
+            const license = document.createElement("div");
 
-// GET UPDATED RECORDS
+            license.className = "license";
 
-const updatedSnapshot = await getDocs(collection(db, "licenses"));
+            const title = document.createElement("h3");
+            title.textContent = data.licenseKey || "Legacy license";
 
-area.innerHTML = "";
+            const details = document.createElement("p");
 
-if(updatedSnapshot.empty) {
-area.textContent = "No licenses created yet.";
-return;
-}
+            details.textContent =
+                "Email: " + (data.email || "N/A") +
+                " | Plan: " + (data.plan || "N/A") +
+                " | Status: " + (data.status || "N/A") +
+                " | Expires: " + expiry;
 
+            license.appendChild(title);
+            license.appendChild(details);
 
-// DISPLAY LICENSES
+            if (data.licenseKey) {
 
-updatedSnapshot.forEach(license => {
+                const copyButton = document.createElement("button");
+                copyButton.textContent = "Copy Key";
+                copyButton.onclick = () => copyKey(data.licenseKey);
 
-const data = license.data();
+                license.appendChild(copyButton);
+            }
 
-const expiry = data.expiresAt
-? data.expiresAt.toDate().toLocaleDateString()
-: "Never";
+            if (data.status === "active") {
 
-const box = document.createElement("div");
-box.className = "license";
+                const suspendButton = document.createElement("button");
 
-const title = document.createElement("strong");
-title.textContent = data.email || "No email";
+                suspendButton.textContent = "Suspend";
+                suspendButton.className = "danger";
 
-const key = document.createElement("div");
-key.className = "license-key";
-key.textContent = data.licenseKey || "Legacy license - no key";
+                suspendButton.onclick = () =>
+                    changeStatus(item.id, "suspended");
 
-const details = document.createElement("p");
-details.className = "small";
+                license.appendChild(suspendButton);
 
-details.textContent =
-"Plan: " + data.plan +
-"\nStatus: " + data.status +
-"\nExpires: " + expiry;
+            } else {
 
-const actions = document.createElement("div");
-actions.className = "actions";
+                const activateButton = document.createElement("button");
 
+                activateButton.textContent = "Activate";
+                activateButton.className = "secondary";
 
-// COPY
+                activateButton.onclick = () =>
+                    changeStatus(item.id, "active");
 
-const copyButton = document.createElement("button");
-copyButton.className = "secondary";
-copyButton.textContent = "Copy Key";
+                license.appendChild(activateButton);
+            }
 
-copyButton.onclick = () => {
+            const renewButton = document.createElement("button");
 
-if(data.licenseKey) {
-copyKey(data.licenseKey);
-} else {
-alert("This older license has no key.");
-}
+            renewButton.textContent = "Renew";
+            renewButton.className = "warning";
 
+            renewButton.onclick = () => renewLicense(item.id);
+
+            license.appendChild(renewButton);
+
+            list.appendChild(license);
+        }
+
+    } catch(error) {
+
+        list.textContent = "Error loading licenses: " + error.message;
+
+    }
 };
 
 
-// SUSPEND
-
-const suspendButton = document.createElement("button");
-suspendButton.className = "danger";
-suspendButton.textContent = "Suspend";
-
-suspendButton.onclick = () =>
-changeStatus(license.id, "suspended");
-
-
-// REACTIVATE
-
-const activateButton = document.createElement("button");
-activateButton.className = "secondary";
-activateButton.textContent = "Reactivate";
-
-activateButton.onclick = () =>
-changeStatus(license.id, "active");
-
-
-// RENEW
-
-const renewButton = document.createElement("button");
-renewButton.textContent = "Renew";
-
-renewButton.onclick = () =>
-renewLicense(license.id);
-
-
-actions.append(
-copyButton,
-suspendButton,
-activateButton,
-renewButton
-);
-
-box.append(
-title,
-key,
-details,
-actions
-);
-
-area.appendChild(box);
-
-});
-
-} catch(error) {
-
-area.textContent = "Error: " + error.message;
-
-}
-
-};
-
-
-// CHANGE LICENSE STATUS
-
+// CHANGE STATUS
 window.changeStatus = async function(id, status) {
 
-if(!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
-alert("Administrator access required.");
-return;
-}
+    if (!isAdmin(auth.currentUser)) return;
 
-try {
+    try {
 
-await updateDoc(
-doc(db, "licenses", id),
-{status: status}
-);
+        await updateDoc(
+            doc(db, COLLECTION_NAME, id),
+            { status: status }
+        );
 
-alert("License status updated!");
+        await loadLicenses();
 
-await loadLicenses();
+    } catch(error) {
 
-} catch(error) {
+        alert(error.message);
 
-alert(error.message);
-
-}
-
+    }
 };
 
 
 // RENEW LICENSE
-
 window.renewLicense = async function(id) {
 
-if(!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
-alert("Administrator access required.");
-return;
-}
+    if (!isAdmin(auth.currentUser)) return;
 
-try {
+    const choice = prompt(
+        "Enter renewal duration: 7, 30, or 90 days"
+    );
 
-const snapshot = await getDocs(collection(db, "licenses"));
+    if (!["7", "30", "90"].includes(choice)) {
+        alert("Invalid duration.");
+        return;
+    }
 
-const record = snapshot.docs.find(item => item.id === id);
+    try {
 
-if(!record) {
-alert("License not found.");
-return;
-}
+        const licenseRef = doc(db, COLLECTION_NAME, id);
 
-const data = record.data();
+        const expiryDate = new Date();
 
-if(data.plan === "Lifetime") {
+        expiryDate.setDate(
+            expiryDate.getDate() + Number(choice)
+        );
 
-await updateDoc(
-doc(db, "licenses", id),
-{
-status: "active",
-expiresAt: null
-}
-);
+        await updateDoc(licenseRef, {
 
-} else {
+            status: "active",
 
-const days = Number(data.durationDays || parseInt(data.plan, 10));
+            plan: choice + " Days",
 
-if(!Number.isFinite(days) || days <= 0) {
-alert("Invalid subscription duration.");
-return;
-}
+            durationDays: Number(choice),
 
-const oldExpiry = data.expiresAt
-? data.expiresAt.toDate()
-: null;
+            expiresAt: Timestamp.fromDate(expiryDate)
 
-const start = oldExpiry && oldExpiry > new Date()
-? oldExpiry
-: new Date();
+        });
 
-start.setDate(start.getDate() + days);
+        alert("License renewed successfully!");
 
-await updateDoc(
-doc(db, "licenses", id),
-{
-status: "active",
-expiresAt: Timestamp.fromDate(start)
-}
-);
+        await loadLicenses();
 
-}
+    } catch(error) {
 
-alert("License renewed successfully!");
+        alert(error.message);
 
-await loadLicenses();
-
-} catch(error) {
-
-alert(error.message);
-
-}
-
+    }
 };
 
 </script>
