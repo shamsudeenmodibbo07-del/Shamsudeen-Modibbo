@@ -717,7 +717,60 @@ alert(error.message);
 }
 
 };
+window.changeStatus = async function(id, status) {
+    try {
+        await updateDoc(doc(db, "licenses", id), {
+            status: status
+        });
 
+        alert("License status updated!");
+        await loadLicenses();
+
+    } catch(error) {
+        alert(error.message);
+    }
+};
+
+window.renewLicense = async function(id) {
+    try {
+        const ref = doc(db, "licenses", id);
+        const snapshot = await getDocs(collection(db, "licenses"));
+        const record = snapshot.docs.find(item => item.id === id);
+
+        if (!record) {
+            alert("License not found");
+            return;
+        }
+
+        const data = record.data();
+
+        if (data.plan === "Lifetime") {
+            await updateDoc(ref, {
+                status: "active",
+                expiresAt: null
+            });
+        } else {
+            const days = Number(data.durationDays || parseInt(data.plan));
+            const oldExpiry = data.expiresAt?.toDate();
+            const start = oldExpiry && oldExpiry > new Date()
+                ? oldExpiry
+                : new Date();
+
+            start.setDate(start.getDate() + days);
+
+            await updateDoc(ref, {
+                status: "active",
+                expiresAt: Timestamp.fromDate(start)
+            });
+        }
+
+        alert("License renewed successfully!");
+        await loadLicenses();
+
+    } catch(error) {
+        alert(error.message);
+    }
+};
 </script>
 
 </body>
