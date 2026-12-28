@@ -3,48 +3,94 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Modibbo Security</title>
+<title>Modibbo Security Admin</title>
+
 <style>
 *{box-sizing:border-box;font-family:Arial}
-body{background:#07111f;color:white;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;padding:20px}
-.box{background:#101e30;padding:30px;border-radius:18px;width:100%;max-width:390px}
-h1{color:#28d99a;text-align:center;font-size:25px}
-p{text-align:center;color:#9aacc0}
-input{width:100%;padding:14px;margin:10px 0;background:#071525;border:1px solid #30435a;border-radius:8px;color:white}
-button{width:100%;padding:14px;margin-top:12px;background:#28d99a;border:0;border-radius:8px;font-weight:bold}
+body{margin:0;background:#07111f;color:white;padding:20px}
+.container{max-width:650px;margin:auto}
+.card{background:#101e30;padding:22px;border-radius:14px;margin:18px 0}
+h1{color:#28d99a;text-align:center}
+h2{font-size:20px}
+input,select{width:100%;padding:13px;margin:10px 0;background:#071525;border:1px solid #30435a;border-radius:8px;color:white}
+button{width:100%;padding:14px;background:#28d99a;border:0;border-radius:8px;font-weight:bold;margin-top:12px}
 .secondary{background:#263950;color:white}
-#message{font-size:13px;margin-top:15px}
+.license{border-bottom:1px solid #30435a;padding:12px 0}
+.small{color:#9aacc0;font-size:13px}
+.hidden{display:none}
 </style>
 </head>
+
 <body>
-<div class="box">
+<div class="container">
+
 <h1>MODIBBO SECURITY</h1>
-<p>Secure Access Management</p>
+<p class="small" style="text-align:center">Administrator Control Panel</p>
 
-<h2 id="heading">Welcome Back</h2>
-
-<input id="email" type="email" placeholder="Email address">
+<div class="card" id="login">
+<h2>Administrator Login</h2>
+<input id="email" type="email" placeholder="Admin email">
 <input id="password" type="password" placeholder="Password">
+<button onclick="loginAdmin()">Sign In</button>
+<p id="message"></p>
+</div>
 
-<button id="mainButton" onclick="login()">Sign In</button>
-<button class="secondary" onclick="register()">Create Account</button>
-<button class="secondary" onclick="resetPassword()">Forgot Password?</button>
+<div id="dashboard" class="hidden">
 
-<div id="message"></div>
+<div class="card">
+<h2>Admin Dashboard</h2>
+<p>Welcome, Super Admin.</p>
+<button class="secondary" onclick="logout()">Sign Out</button>
+</div>
+
+<div class="card">
+<h2>Create Customer License</h2>
+
+<input id="customerEmail" type="email"
+placeholder="Customer email">
+
+<select id="plan">
+<option value="7">7 Days</option>
+<option value="30">30 Days</option>
+<option value="90">90 Days</option>
+<option value="lifetime">Lifetime</option>
+</select>
+
+<button onclick="createLicense()">Create License</button>
+<p id="licenseMessage"></p>
+</div>
+
+<div class="card">
+<h2>Customer Licenses</h2>
+<button class="secondary" onclick="loadLicenses()">Refresh Licenses</button>
+<div id="licenses"></div>
+</div>
+
+</div>
 </div>
 
 <script type="module">
-import { initializeApp } from
-"https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 
 import {
 getAuth,
-createUserWithEmailAndPassword,
 signInWithEmailAndPassword,
-sendPasswordResetEmail,
-onAuthStateChanged,
-signOut
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+signOut,
+onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+
+import {
+getFirestore,
+collection,
+addDoc,
+getDocs,
+Timestamp,
+serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
 const firebaseConfig = {
 apiKey: "AIzaSyCfE3YBgOY0uNQ1-4p0GoWKslZyKdzmMJk",
@@ -52,58 +98,129 @@ authDomain: "modibbo-security.firebaseapp.com",
 projectId: "modibbo-security",
 storageBucket: "modibbo-security.firebasestorage.app",
 messagingSenderId: "1031290955258",
-appId: "1:1031290955258:web:09a30252cebafd947e7043",
-measurementId: "G-ZHPDM1VYFC"
+appId: "1:1031290955258:web:09a30252cebafd947e7043"
 };
+
+const ADMIN_UID = "P2UqoBCzfHOMRKkcxFQ6OtHbp3l1";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
-const message = document.getElementById("message");
-
-window.register = async function(){
-try{
-const email = document.getElementById("email").value;
-const password = document.getElementById("password").value;
-
-await createUserWithEmailAndPassword(auth,email,password);
-message.textContent = "Account created successfully!";
-}catch(error){
-message.textContent = error.message;
+window.loginAdmin = async function(){
+try {
+await signInWithEmailAndPassword(
+auth,
+document.getElementById("email").value,
+document.getElementById("password").value
+);
+} catch(error) {
+document.getElementById("message").textContent =
+error.message;
 }
 };
 
-window.login = async function(){
-try{
-const email = document.getElementById("email").value;
-const password = document.getElementById("password").value;
+onAuthStateChanged(auth, async user => {
+if(user && user.uid === ADMIN_UID){
+document.getElementById("login").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+loadLicenses();
+} else {
+document.getElementById("dashboard").classList.add("hidden");
+document.getElementById("login").classList.remove("hidden");
 
-await signInWithEmailAndPassword(auth,email,password);
-message.textContent = "Login successful!";
-}catch(error){
-message.textContent = error.message;
-}
-};
-
-window.resetPassword = async function(){
-try{
-const email = document.getElementById("email").value;
-await sendPasswordResetEmail(auth,email);
-message.textContent = "Password reset email sent!";
-}catch(error){
-message.textContent = error.message;
-}
-};
-
-onAuthStateChanged(auth,user=>{
-if(user){
-document.getElementById("heading").textContent =
-"You're signed in!";
-message.textContent = "Authenticated as " + user.email;
-document.getElementById("mainButton").textContent = "Sign Out";
-document.getElementById("mainButton").onclick = () => signOut(auth);
+if(user) await signOut(auth);
 }
 });
+
+window.logout = () => signOut(auth);
+
+window.createLicense = async function(){
+
+const email = document.getElementById("customerEmail").value.trim();
+const plan = document.getElementById("plan").value;
+
+if(!email){
+alert("Enter customer email");
+return;
+}
+
+try {
+
+let expiry = null;
+
+if(plan !== "lifetime"){
+const days = Number(plan);
+expiry = Timestamp.fromDate(
+new Date(Date.now() + days * 86400000)
+);
+}
+
+await addDoc(collection(db,"licenses"),{
+email: email,
+plan: plan === "lifetime" ? "Lifetime" : plan + " Days",
+status: "active",
+createdAt: serverTimestamp(),
+expiresAt: expiry,
+deviceId: null,
+userId: null
+});
+
+document.getElementById("licenseMessage").textContent =
+"License created successfully!";
+
+document.getElementById("customerEmail").value = "";
+
+loadLicenses();
+
+} catch(error){
+document.getElementById("licenseMessage").textContent =
+error.message;
+}
+};
+
+window.loadLicenses = async function(){
+
+const area = document.getElementById("licenses");
+area.innerHTML = "Loading...";
+
+try {
+
+const snapshot = await getDocs(collection(db,"licenses"));
+
+area.innerHTML = "";
+
+snapshot.forEach(doc => {
+
+const data = doc.data();
+
+const expiry = data.expiresAt
+? data.expiresAt.toDate().toLocaleDateString()
+: "Never";
+
+area.innerHTML += `
+<div class="license">
+<strong>${data.email}</strong>
+<p class="small">
+Plan: ${data.plan}<br>
+Status: ${data.status}<br>
+Expires: ${expiry}
+</p>
+</div>
+`;
+
+});
+
+if(snapshot.empty){
+area.innerHTML = "No licenses created yet.";
+}
+
+} catch(error){
+area.innerHTML = "Error: " + error.message;
+}
+
+};
+
 </script>
 </body>
 </html>
