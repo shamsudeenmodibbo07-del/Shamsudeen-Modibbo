@@ -6,221 +6,719 @@
 <title>Modibbo Security Admin</title>
 
 <style>
-*{box-sizing:border-box;font-family:Arial}
-body{margin:0;background:#07111f;color:white;padding:20px}
-.container{max-width:650px;margin:auto}
-.card{background:#101e30;padding:22px;border-radius:14px;margin:18px 0}
-h1{color:#28d99a;text-align:center}
-h2{font-size:20px}
-input,select{width:100%;padding:13px;margin:10px 0;background:#071525;border:1px solid #30435a;border-radius:8px;color:white}
-button{width:100%;padding:14px;background:#28d99a;border:0;border-radius:8px;font-weight:bold;margin-top:12px}
-.secondary{background:#263950;color:white}
-.license{border-bottom:1px solid #30435a;padding:12px 0}
-.small{color:#9aacc0;font-size:13px}
-.hidden{display:none}
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    background: #07111f;
+    color: white;
+    padding: 20px;
+}
+
+.container {
+    max-width: 700px;
+    margin: auto;
+}
+
+.card {
+    background: #101e30;
+    padding: 22px;
+    border-radius: 14px;
+    margin: 18px 0;
+}
+
+h1 {
+    color: #28d99a;
+    text-align: center;
+}
+
+h2 {
+    font-size: 20px;
+}
+
+input, select {
+    width: 100%;
+    padding: 13px;
+    margin: 10px 0;
+    background: #071525;
+    border: 1px solid #30435a;
+    border-radius: 8px;
+    color: white;
+}
+
+button {
+    padding: 12px;
+    background: #28d99a;
+    border: 0;
+    border-radius: 8px;
+    font-weight: bold;
+    margin: 5px 3px;
+    cursor: pointer;
+}
+
+.secondary {
+    background: #263950;
+    color: white;
+}
+
+.danger {
+    background: #d94b55;
+    color: white;
+}
+
+.license {
+    border-bottom: 1px solid #30435a;
+    padding: 15px 0;
+}
+
+.small {
+    color: #9aacc0;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.hidden {
+    display: none;
+}
+
+.message {
+    color: #28d99a;
+    font-size: 14px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.actions button {
+    flex: 1;
+    min-width: 90px;
+}
+
+.status {
+    font-weight: bold;
+}
+
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <h1>MODIBBO SECURITY</h1>
-<p class="small" style="text-align:center">Administrator Control Panel</p>
+
+<p class="small" style="text-align:center">
+Administrator Control Panel
+</p>
+
+<!-- LOGIN -->
 
 <div class="card" id="login">
+
 <h2>Administrator Login</h2>
-<input id="email" type="email" placeholder="Admin email">
-<input id="password" type="password" placeholder="Password">
-<button onclick="loginAdmin()">Sign In</button>
+
+<input id="email"
+type="email"
+placeholder="Admin email">
+
+<input id="password"
+type="password"
+placeholder="Password">
+
+<button id="loginButton" onclick="loginAdmin()">
+Sign In
+</button>
+
 <p id="message"></p>
+
 </div>
+
+
+<!-- DASHBOARD -->
 
 <div id="dashboard" class="hidden">
 
 <div class="card">
+
 <h2>Admin Dashboard</h2>
+
 <p>Welcome, Super Admin.</p>
-<button class="secondary" onclick="logout()">Sign Out</button>
+
+<button class="secondary"
+onclick="logout()">
+Sign Out
+</button>
+
 </div>
 
+
+<!-- CREATE LICENSE -->
+
 <div class="card">
+
 <h2>Create Customer License</h2>
 
-<input id="customerEmail" type="email"
+<input id="customerEmail"
+type="email"
 placeholder="Customer email">
 
 <select id="plan">
+
 <option value="7">7 Days</option>
 <option value="30">30 Days</option>
 <option value="90">90 Days</option>
 <option value="lifetime">Lifetime</option>
+
 </select>
 
-<button onclick="createLicense()">Create License</button>
-<p id="licenseMessage"></p>
+<button onclick="createLicense()">
+Create License
+</button>
+
+<p id="licenseMessage"
+class="message"></p>
+
 </div>
+
+
+<!-- CUSTOMER LICENSES -->
 
 <div class="card">
+
 <h2>Customer Licenses</h2>
-<button class="secondary" onclick="loadLicenses()">Refresh Licenses</button>
-<div id="licenses"></div>
+
+<button class="secondary"
+onclick="loadLicenses()">
+Refresh Licenses
+</button>
+
+<div id="licenses">
+Loading licenses...
 </div>
 
 </div>
+
 </div>
+
+</div>
+
 
 <script type="module">
 
-import {initializeApp}
-from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import {
+initializeApp
+} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+
 
 import {
 getAuth,
 signInWithEmailAndPassword,
 signOut,
 onAuthStateChanged
-}
-from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+
 
 import {
 getFirestore,
 collection,
 addDoc,
 getDocs,
+doc,
+updateDoc,
 Timestamp,
 serverTimestamp
-}
-from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+
+// FIREBASE CONFIGURATION
 
 const firebaseConfig = {
+
 apiKey: "AIzaSyCfE3YBgOY0uNQ1-4p0GoWKslZyKdzmMJk",
+
 authDomain: "modibbo-security.firebaseapp.com",
+
 projectId: "modibbo-security",
+
 storageBucket: "modibbo-security.firebasestorage.app",
+
 messagingSenderId: "1031290955258",
+
 appId: "1:1031290955258:web:09a30252cebafd947e7043"
+
 };
+
+
+// ADMIN UID
 
 const ADMIN_UID = "P2UqoBCzfHOMRKkcxFQ6OtHbp3l1";
 
+
+// INITIALIZE FIREBASE
+
 const app = initializeApp(firebaseConfig);
+
 const auth = getAuth(app);
+
 const db = getFirestore(app);
 
-window.loginAdmin = async function(){
+
+// ADMIN LOGIN
+
+window.loginAdmin = async function() {
+
+const message = document.getElementById("message");
+
+message.textContent = "Signing in...";
+
 try {
+
 await signInWithEmailAndPassword(
 auth,
-document.getElementById("email").value,
+document.getElementById("email").value.trim(),
 document.getElementById("password").value
 );
+
+message.textContent = "";
+
 } catch(error) {
-document.getElementById("message").textContent =
-error.message;
+
+message.textContent = error.message;
+
 }
+
 };
 
-onAuthStateChanged(auth, async user => {
-if(user && user.uid === ADMIN_UID){
-document.getElementById("login").classList.add("hidden");
-document.getElementById("dashboard").classList.remove("hidden");
-loadLicenses();
-} else {
-document.getElementById("dashboard").classList.add("hidden");
-document.getElementById("login").classList.remove("hidden");
 
-if(user) await signOut(auth);
+// AUTHENTICATION CHECK
+
+onAuthStateChanged(auth, async user => {
+
+if(user && user.uid === ADMIN_UID) {
+
+document.getElementById("login")
+.classList.add("hidden");
+
+document.getElementById("dashboard")
+.classList.remove("hidden");
+
+loadLicenses();
+
+} else {
+
+document.getElementById("dashboard")
+.classList.add("hidden");
+
+document.getElementById("login")
+.classList.remove("hidden");
+
+if(user) {
+
+await signOut(auth);
+
 }
+
+}
+
 });
 
-window.logout = () => signOut(auth);
 
-window.createLicense = async function(){
+// LOGOUT
 
-const email = document.getElementById("customerEmail").value.trim();
-const plan = document.getElementById("plan").value;
+window.logout = async function() {
 
-if(!email){
-alert("Enter customer email");
+await signOut(auth);
+
+};
+
+
+// CREATE LICENSE
+
+window.createLicense = async function() {
+
+const email = document
+.getElementById("customerEmail")
+.value.trim();
+
+const plan = document
+.getElementById("plan")
+.value;
+
+const message = document
+.getElementById("licenseMessage");
+
+if(!email) {
+
+message.textContent = "Enter customer email.";
+
 return;
+
+}
+
+if(!auth.currentUser ||
+auth.currentUser.uid !== ADMIN_UID) {
+
+message.textContent = "Administrator access required.";
+
+return;
+
 }
 
 try {
 
 let expiry = null;
 
-if(plan !== "lifetime"){
+if(plan !== "lifetime") {
+
 const days = Number(plan);
+
 expiry = Timestamp.fromDate(
 new Date(Date.now() + days * 86400000)
 );
+
 }
 
-await addDoc(collection(db,"licenses"),{
+await addDoc(collection(db, "licenses"), {
+
 email: email,
-plan: plan === "lifetime" ? "Lifetime" : plan + " Days",
+
+plan: plan === "lifetime"
+? "Lifetime"
+: plan + " Days",
+
+durationDays: plan === "lifetime"
+? null
+: Number(plan),
+
 status: "active",
+
 createdAt: serverTimestamp(),
+
 expiresAt: expiry,
+
 deviceId: null,
+
 userId: null
+
 });
 
-document.getElementById("licenseMessage").textContent =
+message.textContent =
 "License created successfully!";
 
 document.getElementById("customerEmail").value = "";
 
-loadLicenses();
+await loadLicenses();
 
-} catch(error){
-document.getElementById("licenseMessage").textContent =
-error.message;
+} catch(error) {
+
+message.textContent = error.message;
+
 }
+
 };
 
-window.loadLicenses = async function(){
+
+// LOAD LICENSES
+
+window.loadLicenses = async function() {
 
 const area = document.getElementById("licenses");
-area.innerHTML = "Loading...";
+
+area.textContent = "Loading licenses...";
+
+if(!auth.currentUser ||
+auth.currentUser.uid !== ADMIN_UID) {
+
+area.textContent = "Administrator access required.";
+
+return;
+
+}
 
 try {
 
-const snapshot = await getDocs(collection(db,"licenses"));
+const snapshot = await getDocs(
+collection(db, "licenses")
+);
+
+
+// AUTOMATIC EXPIRY CHECK
+
+const now = new Date();
+
+for(const license of snapshot.docs) {
+
+const data = license.data();
+
+if(
+data.status === "active" &&
+data.expiresAt &&
+data.expiresAt.toDate() <= now
+) {
+
+await updateDoc(
+doc(db, "licenses", license.id),
+{
+status: "expired"
+}
+);
+
+}
+
+}
+
+
+// REFRESH AFTER EXPIRY CHECK
+
+const updatedSnapshot = await getDocs(
+collection(db, "licenses")
+);
 
 area.innerHTML = "";
 
-snapshot.forEach(doc => {
+if(updatedSnapshot.empty) {
 
-const data = doc.data();
+area.textContent = "No licenses created yet.";
+
+return;
+
+}
+
+
+// DISPLAY LICENSES
+
+updatedSnapshot.forEach(license => {
+
+const data = license.data();
 
 const expiry = data.expiresAt
 ? data.expiresAt.toDate().toLocaleDateString()
 : "Never";
 
-area.innerHTML += `
-<div class="license">
-<strong>${data.email}</strong>
-<p class="small">
-Plan: ${data.plan}<br>
-Status: ${data.status}<br>
-Expires: ${expiry}
-</p>
-</div>
-`;
+const box = document.createElement("div");
+
+box.className = "license";
+
+const title = document.createElement("strong");
+
+title.textContent = data.email || "No email";
+
+const details = document.createElement("p");
+
+details.className = "small";
+
+details.textContent =
+"Plan: " + (data.plan || "Unknown") +
+"\nStatus: " + (data.status || "Unknown") +
+"\nExpires: " + expiry;
+
+const actions = document.createElement("div");
+
+actions.className = "actions";
+
+
+const suspendButton = document.createElement("button");
+
+suspendButton.className = "danger";
+
+suspendButton.textContent = "Suspend";
+
+suspendButton.onclick = () =>
+changeStatus(license.id, "suspended");
+
+
+const activateButton = document.createElement("button");
+
+activateButton.className = "secondary";
+
+activateButton.textContent = "Reactivate";
+
+activateButton.onclick = () =>
+changeStatus(license.id, "active");
+
+
+const renewButton = document.createElement("button");
+
+renewButton.textContent = "Renew";
+
+renewButton.onclick = () =>
+renewLicense(license.id);
+
+
+actions.append(
+suspendButton,
+activateButton,
+renewButton
+);
+
+box.append(
+title,
+details,
+actions
+);
+
+area.appendChild(box);
 
 });
 
-if(snapshot.empty){
-area.innerHTML = "No licenses created yet.";
+} catch(error) {
+
+area.textContent = "Error: " + error.message;
+
 }
 
-} catch(error){
-area.innerHTML = "Error: " + error.message;
+};
+
+
+// SUSPEND OR REACTIVATE LICENSE
+
+window.changeStatus = async function(id, status) {
+
+if(!auth.currentUser ||
+auth.currentUser.uid !== ADMIN_UID) {
+
+alert("Administrator access required.");
+
+return;
+
+}
+
+try {
+
+await updateDoc(
+doc(db, "licenses", id),
+{
+status: status
+}
+);
+
+alert(
+status === "active"
+? "License reactivated successfully!"
+: "License suspended successfully!"
+);
+
+await loadLicenses();
+
+} catch(error) {
+
+alert(error.message);
+
+}
+
+};
+
+
+// RENEW LICENSE
+
+window.renewLicense = async function(id) {
+
+if(!auth.currentUser ||
+auth.currentUser.uid !== ADMIN_UID) {
+
+alert("Administrator access required.");
+
+return;
+
+}
+
+try {
+
+const snapshot = await getDocs(
+collection(db, "licenses")
+);
+
+const record = snapshot.docs.find(
+item => item.id === id
+);
+
+if(!record) {
+
+alert("License not found.");
+
+return;
+
+}
+
+const data = record.data();
+
+if(data.plan === "Lifetime") {
+
+await updateDoc(
+doc(db, "licenses", id),
+{
+status: "active",
+expiresAt: null
+}
+);
+
+alert("Lifetime license reactivated.");
+
+await loadLicenses();
+
+return;
+
+}
+
+
+const days = Number(
+data.durationDays ||
+parseInt(data.plan, 10)
+);
+
+if(!Number.isFinite(days) || days <= 0) {
+
+alert("Unable to determine subscription duration.");
+
+return;
+
+}
+
+const oldExpiry = data.expiresAt
+? data.expiresAt.toDate()
+: null;
+
+const now = new Date();
+
+const startDate =
+oldExpiry && oldExpiry > now
+? oldExpiry
+: now;
+
+const newExpiry = new Date(startDate);
+
+newExpiry.setDate(
+newExpiry.getDate() + days
+);
+
+
+await updateDoc(
+doc(db, "licenses", id),
+{
+status: "active",
+expiresAt: Timestamp.fromDate(newExpiry)
+}
+);
+
+alert("License renewed successfully!");
+
+await loadLicenses();
+
+} catch(error) {
+
+alert(error.message);
+
 }
 
 };
 
 </script>
+
 </body>
 </html>
