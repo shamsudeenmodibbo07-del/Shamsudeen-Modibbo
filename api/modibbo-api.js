@@ -17,7 +17,35 @@ admin.initializeApp({
 
 const db = admin.firestore();
 
-// API health check
+function getExpiry(license) {
+  const expiry = license.expiresAt || license.expiry;
+
+  if (!expiry) return null;
+
+  const date = expiry.toDate
+    ? expiry.toDate()
+    : new Date(expiry);
+
+  if (isNaN(date.getTime())) {
+    return false;
+  }
+
+  return date;
+}
+
+async function findLicense(licenseKey) {
+  const snapshot = await db
+    .collection("customer_licenses")
+    .where("licenseKey", "==", licenseKey)
+    .limit(1)
+    .get();
+
+  if (snapshot.empty) return null;
+
+  return snapshot.docs[0];
+}
+
+// Health check
 app.get("/", (req, res) => {
   res.json({
     service: "Modibbo Security",
@@ -25,7 +53,7 @@ app.get("/", (req, res) => {
   });
 });
 
-// License activation
+// Activate license
 app.post("/activate", async (req, res) => {
   try {
     const { licenseKey, deviceId } = req.body;
@@ -37,20 +65,15 @@ app.post("/activate", async (req, res) => {
       });
     }
 
-    const snapshot = await db
-      .collection("customer_licenses")
-      .where("licenseKey", "==", licenseKey)
-      .limit(1)
-      .get();
+    const doc = await findLicense(licenseKey.trim());
 
-    if (snapshot.empty) {
+    if (!doc) {
       return res.status(404).json({
         success: false,
         message: "Invalid license key."
       });
     }
 
-    const doc = snapshot.docs[0];
     const license = doc.data();
 
     if (license.status !== "active") {
@@ -60,19 +83,13 @@ app.post("/activate", async (req, res) => {
       });
     }
 
-    const expiry = license.expiresAt || license.expiry;
+    const expiry = getExpiry(license);
 
-    if (expiry) {
-      const expiryDate = expiry.toDate
-        ? expiry.toDate()
-        : new Date(expiry);
-
-      if (isNaN(expiryDate.getTime()) || expiryDate < new Date()) {
-        return res.status(403).json({
-          success: false,
-          message: "This license has expired."
-        });
-      }
+    if (expiry === false || (expiry && expiry < new Date())) {
+      return res.status(403).json({
+        success: false,
+        message: "This license has expired."
+      });
     }
 
     if (license.deviceId && license.deviceId !== deviceId) {
@@ -91,7 +108,7 @@ app.post("/activate", async (req, res) => {
     return res.json({
       success: true,
       message: "License activated successfully.",
-      expiry: expiry || null
+      expiry: expiry ? expiry.toISOString() : null
     });
 
   } catch (error) {
@@ -104,6 +121,7 @@ app.post("/activate", async (req, res) => {
   }
 });
 
+// Validate saved license
 app.post("/validate", async (req, res) => {
   try {
     const { licenseKey, deviceId } = req.body;
@@ -115,20 +133,16 @@ app.post("/validate", async (req, res) => {
       });
     }
 
-    const snapshot = await db
-      .collection("customer_licenses")
-      .where("licenseKey", "==", licenseKey)
-      .limit(1)
-      .get();
+    const doc = await findLicense(licenseKey.trim());
 
-    if (snapshot.empty) {
+    if (!doc) {
       return res.status(404).json({
         success: false,
         message: "Invalid license."
       });
     }
 
-    const license = snapshot.docs[0].data();
+    const license = doc.data();
 
     if (license.status !== "active") {
       return res.status(403).json({
@@ -144,24 +158,19 @@ app.post("/validate", async (req, res) => {
       });
     }
 
-    const expiry = license.expiresAt || license.expiry;
+    const expiry = getExpiry(license);
 
-    if (expiry) {
-      const expiryDate = expiry.toDate
-        ? expiry.toDate()
-        : new Date(expiry);
-
-      if (isNaN(expiryDate.getTime()) || expiryDate < new Date()) {
-        return res.status(403).json({
-          success: false,
-          message: "License has expired."
-        });
-      }
+    if (expiry === false || (expiry && expiry < new Date())) {
+      return res.status(403).json({
+        success: false,
+        message: "License has expired."
+      });
     }
 
     return res.json({
       success: true,
-      message: "License is valid."
+      message: "License is valid.",
+      expiry: expiry ? expiry.toISOString() : null
     });
 
   } catch (error) {
@@ -173,6 +182,7 @@ app.post("/validate", async (req, res) => {
     });
   }
 });
+
 const PORT = process.env.PORT || 10000;
 
 app.listen(PORT, "0.0.0.0", () => {
