@@ -1,12 +1,435 @@
-const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const bytes = new Uint8Array(12);
-
-crypto.getRandomValues(bytes);
-
-let key = "MODI";
-
-for (let b of bytes) {
-    key += chars[b % chars.length];
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modibbo Security</title>
+<style>
+* { box-sizing:border-box; }
+body {
+    margin:0;
+    padding:15px;
+    background:#f1f4f8;
+    font-family:Arial,sans-serif;
+    color:#172033;
 }
+.container {
+    max-width:1100px;
+    margin:25px auto;
+}
+.card {
+    background:white;
+    padding:22px;
+    border-radius:13px;
+    margin-bottom:20px;
+    box-shadow:0 4px 15px rgba(0,0,0,.06);
+}
+h1 { color:#087443; }
+input,select,button {
+    width:100%;
+    padding:12px;
+    margin:7px 0;
+    border:1px solid #d5dce5;
+    border-radius:7px;
+    font-size:15px;
+}
+button {
+    background:#087443;
+    color:white;
+    border:0;
+    cursor:pointer;
+    font-weight:bold;
+}
+button.secondary { background:#334155; }
+button.danger { background:#c0392b; }
+button.warning { background:#d97706; }
+.hidden { display:none; }
+.license {
+    border:1px solid #dce3eb;
+    padding:16px;
+    margin:12px 0;
+    border-radius:10px;
+    overflow-wrap:anywhere;
+}
+.license button {
+    width:auto;
+    padding:9px 12px;
+    margin:4px;
+}
+.key {
+    color:#087443;
+    font-weight:bold;
+    font-size:19px;
+}
+.status {
+    font-weight:bold;
+}
+#message {
+    font-weight:bold;
+}
+@media(max-width:600px) {
+    .card { padding:15px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<h1>MODIBBO SECURITY</h1>
+<p>License & Device Management System</p>
+</div>
+<div class="card" id="loginSection">
+<h2>Administrator Login</h2>
+<input id="email" type="email" placeholder="Admin email">
+<input id="password" type="password" placeholder="Password">
 
-return key;
+Login
+
+<p id="loginMessage"></p>
+</div>
+<div id="dashboard" class="hidden">
+<div class="card">
+<h2>Super Admin Dashboard</h2>
+<p>Manage customers, licenses and registered devices.</p>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+<div class="card">
+<h2>Create Customer License</h2>
+<select id="plan">
+<option value="7 Days">7 Days</option>
+<option value="30 Days">30 Days</option>
+<option value="90 Days">90 Days</option>
+<option value="Lifetime">Lifetime</option>
+</select>
+
+Generate License
+
+<div id="keyArea"></div>
+<p id="createMessage"></p>
+</div>
+<div class="card">
+<h2>Customer Management</h2>
+<button class="secondary" onclick="loadLicenses()">
+Refresh Customers
+</button>
+<div id="licenseList">Loading...</div>
+</div>
+</div>
+</div>
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import {
+getAuth,
+signInWithEmailAndPassword,
+signOut,
+onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+import {
+getFirestore,
+collection,
+doc,
+setDoc,
+getDoc,
+getDocs,
+updateDoc,
+deleteDoc,
+Timestamp,
+serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+const firebaseConfig = {
+apiKey: "AIzaSyCfE3YBgOY0uNQ1-4p0GoWKslZyKdzmMJk",
+authDomain: "modibbo-security.firebaseapp.com",
+projectId: "modibbo-security",
+storageBucket: "modibbo-security.firebasestorage.app",
+messagingSenderId: "1031290955258",
+appId: "1:1031290955258:web:09a30252cebafd947e7043",
+measurementId: "G-ZHPDM1VYFC"
+};
+const ADMIN_UID = "P2UqoBCzfHOMRKkcxFQ6OtHbp3l1";
+const COLLECTION_NAME = "customer_licenses";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let licenses = [];
+function isAdmin(user) {
+    return user && user.uid === ADMIN_UID;
+}
+function message(id,text,color="black") {
+    const el=document.getElementById(id);
+    el.textContent=text;
+    el.style.color=color;
+}
+window.login = async function() {
+    try {
+        message("loginMessage","Signing in...");
+        await signInWithEmailAndPassword(
+            auth,
+            document.getElementById("email").value.trim(),
+            document.getElementById("password").value
+        );
+    } catch(error) {
+        message("loginMessage",error.message,"red");
+    }
+};
+window.logout = async function() {
+    await signOut(auth);
+};
+onAuthStateChanged(auth,async user=>{
+    if(isAdmin(user)) {
+        document.getElementById("loginSection").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        await loadLicenses();
+    } else {
+        document.getElementById("dashboard").classList.add("hidden");
+        document.getElementById("loginSection").classList.remove("hidden");
+        if(user) await signOut(auth);
+    }
+});
+/* NEW LICENSE GENERATOR - NO HYPHENS */
+function generateKey() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    let key = "MODI";
+    for (let b of bytes) {
+        key += chars[b % chars.length];
+    }
+    return key;
+}
+/* LICENSE DURATION */
+function duration(plan) {
+    if(plan==="7 Days") return 7;
+    if(plan==="30 Days") return 30;
+    if(plan==="90 Days") return 90;
+    return null;
+}
+/* CREATE LICENSE */
+window.createLicense = async function() {
+    if(!isAdmin(auth.currentUser)) return;
+    const email=document.getElementById("customerEmail").value.trim();
+    const plan=document.getElementById("plan").value;
+    if(!email) {
+        message("createMessage","Enter customer email.","red");
+        return;
+    }
+    try {
+        message("createMessage","Generating license...");
+        const days=duration(plan);
+        let expiresAt=null;
+        if(days) {
+            const date=new Date();
+            date.setDate(date.getDate()+days);
+            expiresAt=Timestamp.fromDate(date);
+        }
+        const snapshot=await getDocs(collection(db,COLLECTION_NAME));
+        let key;
+        do {
+            key=generateKey();
+        } while(snapshot.docs.some(d=>d.data().licenseKey===key));
+        const ref=doc(collection(db,COLLECTION_NAME));
+        await setDoc(ref,{
+            licenseKey:key,
+            email:email,
+            plan:plan,
+            durationDays:days,
+            status:"active",
+            deviceId:null,
+            deviceStatus:"not_activated",
+            deviceActivatedAt:null,
+            userId:null,
+            createdAt:serverTimestamp(),
+            expiresAt:expiresAt
+        });
+        const check=await getDoc(ref);
+        if(!check.exists() || check.data().licenseKey!==key) {
+            throw new Error("License verification failed.");
+        }
+        document.getElementById("keyArea").innerHTML=
+        `<p>Generated License Key:</p>
+        <p class="key">${key}</p>
+        <button onclick="copyKey('${key}')">Copy Key</button>`;
+        message("createMessage","License created successfully!","green");
+        document.getElementById("customerEmail").value="";
+        await loadLicenses();
+    } catch(error) {
+        message("createMessage",error.message,"red");
+    }
+};
+/* COPY LICENSE */
+window.copyKey=async function(key) {
+    try {
+        await navigator.clipboard.writeText(key);
+        alert("License key copied!");
+    } catch(error) {
+        alert("Copy the key manually: "+key);
+    }
+};
+/* LOAD LICENSES */
+window.loadLicenses=async function() {
+    if(!isAdmin(auth.currentUser)) return;
+    const list=document.getElementById("licenseList");
+    list.textContent="Loading customers...";
+    try {
+        const snapshot=await getDocs(collection(db,COLLECTION_NAME));
+        licenses=snapshot.docs.map(item=>({
+            id:item.id,
+            ...item.data()
+        }));
+        for(const item of licenses) {
+            if(
+                item.status==="active" &&
+                item.expiresAt &&
+                item.expiresAt.toDate()<new Date()
+            ) {
+                await updateDoc(
+                    doc(db,COLLECTION_NAME,item.id),
+                    {status:"expired"}
+                );
+                item.status="expired";
+            }
+        }
+        displayLicenses();
+    } catch(error) {
+        list.textContent="Error: "+error.message;
+    }
+};
+/* DISPLAY LICENSES */
+window.displayLicenses=function() {
+    const list=document.getElementById("licenseList");
+    const search=document.getElementById("search").value.toLowerCase();
+    list.innerHTML="";
+    const filtered=licenses.filter(item=>
+        (item.email||"").toLowerCase().includes(search) ||
+        (item.licenseKey||"").toLowerCase().includes(search)
+    );
+    if(filtered.length===0) {
+        list.textContent="No matching licenses found.";
+        return;
+    }
+    for(const item of filtered) {
+        const expiry=item.expiresAt
+            ? item.expiresAt.toDate().toLocaleString()
+            : "Lifetime";
+        const device=item.deviceId || "No device registered";
+        const deviceStatus=item.deviceStatus || "not_activated";
+        const box=document.createElement("div");
+        box.className="license";
+        const heading=document.createElement("h3");
+        heading.textContent=item.licenseKey || "Legacy License";
+        const details=document.createElement("p");
+        details.textContent=
+            "Customer: "+(item.email||"N/A")+
+            "\nPlan: "+(item.plan||"N/A")+
+            "\nLicense Status: "+(item.status||"N/A")+
+            "\nExpiry: "+expiry+
+            "\nDevice ID: "+device+
+            "\nDevice Status: "+deviceStatus;
+        details.style.whiteSpace="pre-line";
+        box.appendChild(heading);
+        box.appendChild(details);
+        addButton(box,"Copy Key",()=>copyKey(item.licenseKey),"secondary");
+        if(deviceStatus==="activated") {
+            addButton(box,"Deactivate Device",()=>deactivateDevice(item.id),"danger");
+        } else {
+            addButton(box,"Reset Device",()=>resetDevice(item.id),"warning");
+        }
+        if(item.status==="active") {
+            addButton(box,"Suspend License",()=>changeStatus(item.id,"suspended"),"danger");
+        } else {
+            addButton(box,"Activate License",()=>changeStatus(item.id,"active"),"secondary");
+        }
+        addButton(box,"Renew",()=>renewLicense(item.id),"warning");
+        addButton(box,"Delete License",()=>deleteLicense(item.id),"danger");
+        list.appendChild(box);
+    }
+};
+/* BUTTON CREATOR */
+function addButton(parent,label,action,style="") {
+    const button=document.createElement("button");
+    button.textContent=label;
+    if(style) button.className=style;
+    button.onclick=action;
+    parent.appendChild(button);
+}
+/* DEVICE MANAGEMENT */
+window.deactivateDevice=async function(id) {
+    if(!isAdmin(auth.currentUser)) return;
+    if(!confirm("Deactivate this device registration?")) return;
+    try {
+        await updateDoc(doc(db,COLLECTION_NAME,id),{
+            deviceId:null,
+            deviceStatus:"deactivated",
+            deviceActivatedAt:null
+        });
+        alert("Device registration deactivated.");
+        await loadLicenses();
+    } catch(error) {
+        alert(error.message);
+    }
+};
+window.resetDevice=async function(id) {
+    if(!isAdmin(auth.currentUser)) return;
+    if(!confirm("Reset device registration and allow a new device to register?")) return;
+    try {
+        await updateDoc(doc(db,COLLECTION_NAME,id),{
+            deviceId:null,
+            deviceStatus:"not_activated",
+            deviceActivatedAt:null
+        });
+        alert("Device registration reset.");
+        await loadLicenses();
+    } catch(error) {
+        alert(error.message);
+    }
+};
+/* LICENSE MANAGEMENT */
+window.changeStatus=async function(id,status) {
+    if(!isAdmin(auth.currentUser)) return;
+    try {
+        await updateDoc(doc(db,COLLECTION_NAME,id),{
+            status:status
+        });
+        await loadLicenses();
+    } catch(error) {
+        alert(error.message);
+    }
+};
+window.renewLicense=async function(id) {
+    if(!isAdmin(auth.currentUser)) return;
+    const choice=prompt("Renew for 7, 30 or 90 days:");
+    if(!["7","30","90"].includes(choice)) {
+        alert("Invalid duration.");
+        return;
+    }
+    try {
+        const date=new Date();
+        date.setDate(date.getDate()+Number(choice));
+        await updateDoc(doc(db,COLLECTION_NAME,id),{
+            status:"active",
+            plan:choice+" Days",
+            durationDays:Number(choice),
+            expiresAt:Timestamp.fromDate(date)
+        });
+        alert("License renewed successfully.");
+        await loadLicenses();
+    } catch(error) {
+        alert(error.message);
+    }
+};
+window.deleteLicense=async function(id) {
+    if(!isAdmin(auth.currentUser)) return;
+    if(!confirm("Permanently delete this license?")) return;
+    try {
+        await deleteDoc(doc(db,COLLECTION_NAME,id));
+        alert("License deleted.");
+        await loadLicenses();
+    } catch(error) {
+        alert(error.message);
+    }
+};
+</script>
+</body>
+</html>
