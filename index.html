@@ -61,12 +61,8 @@ button.warning { background:#d97706; }
     font-weight:bold;
     font-size:19px;
 }
-.status {
-    font-weight:bold;
-}
-#message {
-    font-weight:bold;
-}
+.status { font-weight:bold; }
+#message { font-weight:bold; }
 @media(max-width:600px) {
     .card { padding:15px; }
 }
@@ -78,6 +74,7 @@ button.warning { background:#d97706; }
 <h1>MODIBBO SECURITY</h1>
 <p>License & Device Management System</p>
 </div>
+<!-- ADMIN LOGIN -->
 <div class="card" id="loginSection">
 <h2>Administrator Login</h2>
 <input id="email" type="email" placeholder="Admin email">
@@ -87,12 +84,16 @@ Login
 
 <p id="loginMessage"></p>
 </div>
+<!-- DASHBOARD -->
 <div id="dashboard" class="hidden">
 <div class="card">
 <h2>Super Admin Dashboard</h2>
 <p>Manage customers, licenses and registered devices.</p>
-<button class="secondary" onclick="logout()">Logout</button>
+
+Logout
+
 </div>
+<!-- CREATE LICENSE -->
 <div class="card">
 <h2>Create Customer License</h2>
 <select id="plan">
@@ -101,12 +102,13 @@ Login
 <option value="90 Days">90 Days</option>
 <option value="Lifetime">Lifetime</option>
 </select>
-
+<button type="button" onclick="createLicense()">
 Generate License
-
+</button>
 <div id="keyArea"></div>
 <p id="createMessage"></p>
 </div>
+<!-- CUSTOMER MANAGEMENT -->
 <div class="card">
 <h2>Customer Management</h2>
 <button class="secondary" onclick="loadLicenses()">
@@ -162,6 +164,7 @@ function message(id,text,color="black") {
     el.textContent=text;
     el.style.color=color;
 }
+/* ADMIN LOGIN */
 window.login = async function() {
     try {
         message("loginMessage","Signing in...");
@@ -177,6 +180,7 @@ window.login = async function() {
 window.logout = async function() {
     await signOut(auth);
 };
+/* AUTHENTICATION */
 onAuthStateChanged(auth,async user=>{
     if(isAdmin(user)) {
         document.getElementById("loginSection").classList.add("hidden");
@@ -188,7 +192,7 @@ onAuthStateChanged(auth,async user=>{
         if(user) await signOut(auth);
     }
 });
-/* NEW LICENSE GENERATOR - NO HYPHENS */
+/* LICENSE GENERATOR - NO HYPHENS */
 function generateKey() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const bytes = new Uint8Array(12);
@@ -206,7 +210,7 @@ function duration(plan) {
     if(plan==="90 Days") return 90;
     return null;
 }
-/* CREATE LICENSE */
+/* CREATE CUSTOMER LICENSE */
 window.createLicense = async function() {
     if(!isAdmin(auth.currentUser)) return;
     const email=document.getElementById("customerEmail").value.trim();
