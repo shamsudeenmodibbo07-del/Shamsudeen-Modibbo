@@ -1,6 +1,8 @@
+cat > firebase.json <<'EOF'
 {
   "functions": {
-    "source": ".",
+    "source": "functions",
     "runtime": "nodejs20"
   }
 }
+EOF
