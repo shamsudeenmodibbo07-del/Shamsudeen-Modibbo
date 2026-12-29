@@ -39,7 +39,7 @@ app.post("/activate", async (req, res) => {
 
     const snapshot = await db
       .collection("customer_licenses")
-      .where("key", "==", licenseKey)
+      .where("licenseKey", "==", licenseKey)
       .limit(1)
       .get();
 
