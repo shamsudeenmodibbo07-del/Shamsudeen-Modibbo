@@ -1,23 +1,27 @@
-const functions = require("firebase-functions");
+const express = require("express");
 const admin = require("firebase-admin");
+const cors = require("cors");
 
-admin.initializeApp();
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+const serviceAccount = JSON.parse(
+  process.env.FIREBASE_SERVICE_ACCOUNT
+);
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
 
 const db = admin.firestore();
 
-exports.activateLicense = functions.https.onRequest(async (req, res) => {
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type");
+app.get("/", (req, res) => {
+  res.json({ service: "Modibbo Security", status: "online" });
+});
 
-  if (req.method === "OPTIONS") {
-    return res.status(204).send("");
-  }
-
-  if (req.method !== "POST") {
-    return res.status(405).json({ success: false, message: "POST only" });
-  }
-
+app.post("/activate", async (req, res) => {
   try {
     const { licenseKey, deviceId } = req.body;
 
@@ -41,53 +45,54 @@ exports.activateLicense = functions.https.onRequest(async (req, res) => {
     }
 
     const doc = snapshot.docs[0];
-    const license = doc.data();
 
-    if (license.status !== "active") {
-      return res.status(403).json({
-        success: false,
-        message: "License is not active"
-      });
-    }
+    const result = await db.runTransaction(async (transaction) => {
+      const freshDoc = await transaction.get(doc.ref);
+      const license = freshDoc.data();
 
-    if (license.expiresAt) {
-      const expiry = license.expiresAt.toDate
-        ? license.expiresAt.toDate()
-        : new Date(license.expiresAt);
+      if (license.status !== "active") {
+        throw new Error("License is not active");
+      }
 
-      if (expiry.getTime() < Date.now()) {
-        return res.status(403).json({
-          success: false,
-          message: "License expired"
+      if (license.expiresAt) {
+        const expiry = license.expiresAt.toDate
+          ? license.expiresAt.toDate()
+          : new Date(license.expiresAt);
+
+        if (expiry.getTime() <= Date.now()) {
+          throw new Error("License expired");
+        }
+      }
+
+      if (license.deviceId && license.deviceId !== deviceId) {
+        throw new Error("License already activated on another device");
+      }
+
+      if (!license.deviceId) {
+        transaction.update(doc.ref, {
+          deviceId,
+          activatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
       }
-    }
 
-    if (license.deviceId && license.deviceId !== deviceId) {
-      return res.status(403).json({
-        success: false,
-        message: "License already activated on another device"
-      });
-    }
-
-    if (!license.deviceId) {
-      await doc.ref.update({
-        deviceId: deviceId,
-        activatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-    }
-
-    return res.json({
-      success: true,
-      message: "License activated successfully",
-      expiresAt: license.expiresAt || "Lifetime"
+      return {
+        success: true,
+        expiresAt: license.expiresAt || "Lifetime"
+      };
     });
+
+    res.json(result);
 
   } catch (error) {
-    console.error(error);
-    return res.status(500).json({
+    res.status(403).json({
       success: false,
-      message: "Server error"
+      message: error.message
     });
   }
+});
+
+const PORT = process.env.PORT || 10000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("Modibbo Security API running on port " + PORT);
 });
