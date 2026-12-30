@@ -34,15 +34,21 @@ function getExpiry(license) {
 }
 
 async function findLicense(licenseKey) {
-  const snapshot = await db
-    .collection("customer_licenses")
-    .where("licenseKey", "==", licenseKey)
-    .limit(1)
-    .get();
+  const collections = ["licenses", "customer_licenses"];
 
-  if (snapshot.empty) return null;
+  for (const name of collections) {
+    const snapshot = await db
+      .collection(name)
+      .where("licenseKey", "==", licenseKey)
+      .limit(1)
+      .get();
 
-  return snapshot.docs[0];
+    if (!snapshot.empty) {
+      return snapshot.docs[0];
+    }
+  }
+
+  return null;
 }
 
 // Health check
