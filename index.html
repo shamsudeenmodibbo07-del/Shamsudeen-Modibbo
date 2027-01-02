@@ -322,7 +322,16 @@ async function displayLicenses() {
             key.textContent = "License: " + item.licenseKey;
 
             const status = document.createElement("p");
-            status.textContent = "Status: " + item.status;
+const currentStatus = item.status || "unknown";
+
+status.textContent = "Status: " + currentStatus;
+
+status.style.fontWeight = "bold";
+status.style.color =
+    currentStatus === "active" ? "#22c55e" :
+    currentStatus === "suspended" ? "#f87171" :
+    "#fbbf24";
+            
 
             const expiry = document.createElement("p");
 
