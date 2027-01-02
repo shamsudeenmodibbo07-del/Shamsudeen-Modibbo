@@ -358,7 +358,7 @@ if (item.expiry) {
             remove.onclick = () => removeLicense(item.id);
 
             box.append(title, key, device, status, expiry, suspend, remove);
-            
+            list.appendChild(box);
     
         });
 
