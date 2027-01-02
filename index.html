@@ -126,6 +126,20 @@ button:active {
         padding: 17px;
     }
 }
+    .status-active {
+    color: #22c55e;
+    font-weight: bold;
+}
+
+.status-suspended {
+    color: #f87171;
+    font-weight: bold;
+}
+
+.status-expired {
+    color: #fbbf24;
+    font-weight: bold;
+}
 </style>
 </head>
 
@@ -311,7 +325,14 @@ async function displayLicenses() {
             status.textContent = "Status: " + item.status;
 
             const expiry = document.createElement("p");
-            expiry.textContent = "Expiry: " + item.expiry;
+
+if (item.expiry) {
+    const date = new Date(item.expiry);
+    expiry.textContent = "Expiry: " +
+        (isNaN(date.getTime()) ? "Invalid date" : date.toLocaleString());
+} else {
+    expiry.textContent = "Expiry: Not recorded";
+}
 
             const suspend = document.createElement("button");
             suspend.textContent = item.status === "active" ? "Suspend" : "Activate";
