@@ -233,7 +233,7 @@ function generateKey() {
     const bytes = new Uint8Array(12);
     crypto.getRandomValues(bytes);
 
-    let key = "MODI";
+    let key = "DEVMOD";
 
     for (let b of bytes) {
         key += chars[b % chars.length];
