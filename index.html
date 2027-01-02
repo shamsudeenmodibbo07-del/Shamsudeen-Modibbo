@@ -349,6 +349,30 @@ if (item.expiry) {
     expiry.textContent = "Expiry: Not recorded";
 }
 
+            const extendDays = document.createElement("select");
+
+[
+    ["7", "Extend 7 days"],
+    ["30", "Extend 30 days"],
+    ["90", "Extend 90 days"],
+    ["180", "Extend 180 days"],
+    ["365", "Extend 365 days"]
+].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    extendDays.appendChild(option);
+});
+
+const extend = document.createElement("button");
+extend.textContent = "Extend License";
+
+extend.onclick = () => extendLicense(
+    item.id,
+    item.expiry,
+    item.days,
+    Number(extendDays.value)
+);
             const suspend = document.createElement("button");
             suspend.textContent = item.status === "active" ? "Suspend" : "Activate";
             suspend.onclick = () => changeStatus(item.id, item.status === "active" ? "suspended" : "active");
@@ -357,7 +381,7 @@ if (item.expiry) {
             remove.textContent = "Delete License";
             remove.onclick = () => removeLicense(item.id);
 
-            box.append(title, key, device, status, expiry, suspend, remove);
+            box.append(title, key, device, status, expiry, extendDays, extend, suspend, remove);
             list.appendChild(box);
     
         });
@@ -366,7 +390,35 @@ if (item.expiry) {
         list.textContent = "Error loading licenses: " + error.message;
     }
 }
+async function extendLicense(id, currentExpiry, currentDays, extraDays) {
+    if (![7, 30, 90, 180, 365].includes(extraDays)) {
+        alert("Choose a valid extension period.");
+        return;
+    }
 
+    const existingExpiry = currentExpiry ? new Date(currentExpiry) : new Date();
+    const now = new Date();
+
+    const baseDate = !isNaN(existingExpiry.getTime()) && existingExpiry > now
+        ? existingExpiry
+        : now;
+
+    const newExpiry = new Date(baseDate);
+    newExpiry.setDate(newExpiry.getDate() + extraDays);
+
+    try {
+        await updateDoc(doc(db, "licenses", id), {
+            expiry: newExpiry.toISOString(),
+            days: (Number(currentDays) || 0) + extraDays
+        });
+
+        alert("License extended by " + extraDays + " days.");
+        await displayLicenses();
+
+    } catch (error) {
+        alert("Could not extend license: " + error.message);
+    }
+}
 async function changeStatus(id, status) {
     await updateDoc(doc(db, "licenses", id), {status});
     await displayLicenses();
@@ -382,7 +434,8 @@ async function removeLicense(id) {
 window.login = login;
 window.logout = logout;
 window.createLicense = createLicense;
-
+window.extendLicense = extendLicense;
+    
 </script>
 </body>
 </html>
