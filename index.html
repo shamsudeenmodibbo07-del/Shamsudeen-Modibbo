@@ -5,48 +5,126 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DEVMOD Security Dashboard</title>
 
+
 <style>
+* {
+    box-sizing: border-box;
+}
+
 body {
     font-family: Arial, sans-serif;
-    background: #f3f5f9;
+    background: #0b1220;
+    color: #e5eaf3;
     margin: 0;
-    padding: 20px;
+    padding: 25px 16px;
 }
+
 .container {
-    max-width: 700px;
+    max-width: 760px;
     margin: auto;
 }
-.card {
-    background: white;
-    padding: 20px;
-    margin: 15px 0;
-    border-radius: 12px;
-    box-shadow: 0 2px 10px #ddd;
+
+.brand {
+    background: linear-gradient(135deg, #142b50, #075985);
+    padding: 25px 22px;
+    border-radius: 16px;
+    margin-bottom: 22px;
+    border: 1px solid #244a78;
 }
-h2 { color: #123c70; }
+
+.brand h2 {
+    color: #ffffff;
+    margin: 0 0 8px;
+    font-size: 25px;
+    letter-spacing: 1px;
+}
+
+.brand p {
+    color: #c5ddf5;
+    margin: 0;
+    font-size: 14px;
+}
+
+.card {
+    background: #151f30;
+    padding: 22px;
+    margin: 16px 0;
+    border-radius: 14px;
+    border: 1px solid #26364d;
+    box-shadow: 0 8px 25px rgba(0,0,0,.18);
+}
+
+h3 {
+    color: #ffffff;
+    margin-top: 0;
+}
+
 input, select, button {
     width: 100%;
-    padding: 13px;
-    margin: 8px 0;
-    box-sizing: border-box;
-    border-radius: 6px;
-    border: 1px solid #ccc;
+    padding: 14px;
+    margin: 9px 0;
+    border-radius: 8px;
     font-size: 15px;
 }
+
+input, select {
+    background: #0e1726;
+    color: #ffffff;
+    border: 1px solid #354761;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: #38a5f5;
+}
+
 button {
-    background: #123c70;
+    background: #0878d1;
     color: white;
     border: none;
+    font-weight: bold;
     cursor: pointer;
+    transition: .2s;
 }
-button:active { opacity: .7; }
-.hidden { display: none; }
+
+button:hover {
+    background: #0564b3;
+}
+
+button:active {
+    opacity: .7;
+}
+
+.hidden {
+    display: none;
+}
+
 .license {
-    border: 1px solid #ddd;
-    padding: 12px;
-    margin: 10px 0;
-    border-radius: 8px;
+    background: #0e1726;
+    border: 1px solid #354761;
+    padding: 15px;
+    margin: 12px 0;
+    border-radius: 10px;
     overflow-wrap: anywhere;
+}
+
+.license p {
+    color: #c5d0df;
+}
+
+#loginMessage, #result {
+    overflow-wrap: anywhere;
+    color: #8dc8ff;
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 15px 10px;
+    }
+
+    .card {
+        padding: 17px;
+    }
 }
 </style>
 </head>
@@ -54,8 +132,10 @@ button:active { opacity: .7; }
 <body>
 <div class="container">
 
-<h2>DEVMOD SECURITY</h2>
-<p>License Administration Dashboard</p>
+<div class="brand">
+    <h2>DEVMOD SECURITY</h2>
+    <p>Software Protection & License Administration</p>
+</div>
 
 <div class="card" id="loginBox">
 <h3>Admin Login</h3>
