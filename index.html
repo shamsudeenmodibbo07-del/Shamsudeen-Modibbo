@@ -320,7 +320,13 @@ async function displayLicenses() {
 
             const key = document.createElement("p");
             key.textContent = "License: " + item.licenseKey;
+            const device = document.createElement("p");
 
+device.textContent = "Device ID: " +
+    (item.deviceId || "Not yet activated");
+
+device.style.color = "#8dc8ff";
+device.style.overflowWrap = "anywhere";
             const status = document.createElement("p");
 const currentStatus = item.status || "unknown";
 
@@ -351,8 +357,9 @@ if (item.expiry) {
             remove.textContent = "Delete License";
             remove.onclick = () => removeLicense(item.id);
 
-            box.append(title, key, status, expiry, suspend, remove);
-            list.appendChild(box);
+            box.append(title, key, device, status, expiry, suspend, remove);
+            
+    
         });
 
     } catch (error) {
